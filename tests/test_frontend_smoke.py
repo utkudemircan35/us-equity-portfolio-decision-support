@@ -218,6 +218,65 @@ def test_workbook_import_runs_all_eight_stages(no_portfolio, tmp_path):
     assert bootstrap.database_state()[0] == "ready"
 
 
+# Stock splits
+
+
+def split_download(ticker_with_split):
+    return lambda ticker: [(pd.Timestamp("2024-06-10"), 10.0)] if ticker == ticker_with_split else []
+
+
+def test_import_is_undone_when_the_importer_misses_a_split(portfolio, tmp_path, monkeypatch):
+    """The importer swallows a failed split download and all 11 checks still pass."""
+
+    from frontend import splits
+    from frontend.views.import_data import import_workbook
+
+    transaction_service.add_cash_movement("2026-12-01", "DEPOSIT", 50.0, progress_callback=None)
+    before = dashboard_service.get_portfolio_overview()
+    history = {"ALFA.D": [(pd.Timestamp("2024-06-10"), 10.0)]}
+    with pytest.raises(splits.SplitMismatch, match="ALFA.D"):
+        import_workbook(workbook_bytes(tmp_path), None, history)
+    assert dashboard_service.get_portfolio_overview() == before
+
+
+def test_import_accepts_correctly_applied_splits(no_portfolio, tmp_path, monkeypatch):
+    import excel_importer
+    from frontend.views.import_data import import_workbook
+
+    history = {"ALFA.D": [(pd.Timestamp("2024-06-10"), 10.0)]}
+    monkeypatch.setattr(excel_importer, "download_split_history", lambda tickers: history)
+    import_workbook(workbook_bytes(tmp_path), None, history)
+    trades = transaction_service.list_trades().query("ticker == 'ALFA.D'")
+    assert trades["split_factor"].tolist() == [10.0, 1.0, 1.0]
+
+
+def test_split_download_reports_failures_per_ticker(monkeypatch):
+    from frontend import splits
+
+    def strict(ticker):
+        if ticker == "BAD":
+            raise RuntimeError("offline")
+        return []
+
+    monkeypatch.setattr(transaction_service, "download_split_history_strict", strict)
+    assert splits.download(["BAD", "GOOD"]) == ({"GOOD": []}, {"BAD": "offline"})
+
+
+def test_workbook_tickers_leave_malformed_files_to_the_importer(tmp_path):
+    from frontend import splits
+
+    assert "ALFA.D" in splits.workbook_tickers(workbook_bytes(tmp_path))
+    assert splits.workbook_tickers(b"not an excel file") == []
+
+
+def test_health_page_reports_a_wrong_split_factor(portfolio, monkeypatch):
+    app = click(run_page("system_health"), "Bölünmeleri denetle")
+    assert app.success and not app.error
+    monkeypatch.setattr(transaction_service, "download_split_history_strict", split_download("ALFA.D"))
+    app = click(run_page("system_health"), "Bölünmeleri denetle")
+    assert "ALFA.D" in app.error[0].value
+
+
 # Pages
 
 

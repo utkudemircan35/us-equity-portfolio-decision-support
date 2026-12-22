@@ -6,6 +6,8 @@ from importlib.metadata import version
 import streamlit as st
 
 import dashboard_service as service
+import transaction_service
+from frontend import splits
 from frontend.bootstrap import is_demo
 from frontend.components.metrics import header, section, strip
 from frontend.state import t
@@ -31,6 +33,24 @@ def render() -> None:
     checks["status"] = checks["status"].map(lambda s: icons.get(s, s))
     checks.columns = [t("Durum", "Status"), t("Kontrol", "Check"), t("Mesaj", "Message")]
     st.dataframe(checks, hide_index=True, width="stretch", height=36 + 35 * len(checks))
+    section(
+        t("Hisse bölünmeleri", "Stock splits"),
+        t("Yukarıdaki kontroller eksik bir bölünmeyi yakalamaz. Bu denetim, kayıtlı çarpanları Yahoo Finance ile karşılaştırır.",
+          "The checks above do not catch a missing split. This compares the stored factors with Yahoo Finance."),
+    )
+    if st.button(t("Bölünmeleri denetle", "Check splits")):
+        trades = transaction_service.list_trades()
+        with st.spinner(t("Denetleniyor", "Checking")):
+            history, failed = splits.download(sorted(trades["ticker"].unique()))
+        wrong = splits.mismatched_tickers(trades, history)
+        if wrong:
+            st.error(t("Bölünme çarpanı yanlış: {}. Excel dosyasını yeniden yükleyin.",
+                       "Wrong split factor: {}. Import the Excel file again.").format(", ".join(wrong)))
+        if failed:
+            st.warning(t("Denetlenemedi: {}.", "Could not be checked: {}.").format(", ".join(failed)))
+        if not wrong and not failed:
+            st.success(t("{} hissenin bölünme çarpanı doğru.", "Split factors are correct for {} securities.").format(
+                len(history)))
     section(t("Çalıştırma", "Running the project"))
     st.code(
         "python -m pip install -r requirements.txt\npython -m pytest -v\n"

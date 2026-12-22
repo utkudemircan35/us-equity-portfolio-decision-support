@@ -103,7 +103,7 @@ Projenin backend kısmında şu özellikler çalışmaktadır:
 - 11 yapısal ve finansal kontrolden oluşan portföy doğrulama servisi
 - Excel veya Midas kaynağını tek giriş dosyasından seçebilen pipeline
 - Tüm temel veri hazırlama adımlarını çalıştıran sekiz aşamalı ortak pipeline
-- Excel, Midas, işlem servisleri, backend entegrasyonları ve arayüz için 110 otomatik test
+- Excel, Midas, işlem servisleri, backend entegrasyonları ve arayüz için 115 otomatik test
 - Streamlit arayüzü: sekiz sayfa, TR/EN dil seçimi ve demo modu
 
 Arayüz için [Streamlit arayüzü](#streamlit-arayüzü) bölümüne bakın.
@@ -192,6 +192,7 @@ Project Folder/
 │   ├── app.py                     # Giriş dosyası ve sol menü
 │   ├── bootstrap.py               # Backend import yolu ve veritabanı durumu
 │   ├── demo.py                    # Uydurma demo portföyü
+│   ├── splits.py                  # Hisse bölünmesi doğrulaması
 │   ├── operations.py              # Güvenli yazma ve başarısız import'u geri alma
 │   ├── state.py, data.py, adapters.py, formatting.py, progress.py
 │   ├── components/                # Grafik, tablo, metrik, kontrol ve stil parçaları
@@ -1583,6 +1584,7 @@ Demo modu internetsiz çalışır ve `portfolio.db` dosyasına dokunmaz; verisi 
 - Risk, optimizasyon ve rebalancing yalnızca düğmeye basınca hesaplanır.
 - Risksiz oran varsayılan olarak Yahoo Finance'ten (`^TNX`) alınır. İnternet yoksa oranı sayfadan elle girin.
 - Excel yükleme başarısız olursa önceki portföy geri yüklenir.
+- Excel yükleme ekranı hisse bölünmelerini ayrıca doğrular. Terminalden yapılan yüklemede bu kontrol yoktur; sonrasında Health sayfasındaki "Bölünmeleri denetle" düğmesini kullanın.
 - Aynı hissenin Sharpe oranı Security ve Risk sayfalarında farklıdır. `performance_calculator` bileşik yıllık getiri, `risk_calculator` aritmetik ortalama × 252 kullanır. Raporda hangisinin kullanıldığını yazın.
 - Optimization sayfasındaki getiri ve risk yalnızca optimize edilen bölüme aittir; nakit dahil değildir.
 - Midas PDF yükleme arayüzde yoktur, terminalden çalışır. Bkz. [Midas PDF kaynağı](#midas-pdf-kaynağı).
