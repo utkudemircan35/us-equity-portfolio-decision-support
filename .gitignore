@@ -52,3 +52,6 @@ exports/
 
 # Logs
 *.log
+
+# Synthetic demo database (streamlit run frontend/app.py -- --demo)
+.demo/
