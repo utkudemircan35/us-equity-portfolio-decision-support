@@ -24,7 +24,7 @@ Sistem, portföy kaynağı olarak kullanıcının hazırladığı uyumlu bir Exc
 14. [Analiz dosyalarını ayrı ayrı çalıştırma](#analiz-dosyalarını-ayrı-ayrı-çalıştırma)
 15. [Git ve GitHub kullanımı](#git-ve-github-kullanımı)
 16. [Sık karşılaşılan hatalar](#sık-karşılaşılan-hatalar)
-17. [Planlanan Streamlit arayüzü](#planlanan-streamlit-arayüzü)
+17. [Streamlit arayüzü](#streamlit-arayüzü)
 18. [Sınırlamalar](#sınırlamalar)
 
 ---
@@ -103,9 +103,10 @@ Projenin backend kısmında şu özellikler çalışmaktadır:
 - 11 yapısal ve finansal kontrolden oluşan portföy doğrulama servisi
 - Excel veya Midas kaynağını tek giriş dosyasından seçebilen pipeline
 - Tüm temel veri hazırlama adımlarını çalıştıran sekiz aşamalı ortak pipeline
-- Excel, Midas, işlem servisleri ve backend entegrasyonları için 70 otomatik test
+- Excel, Midas, işlem servisleri, backend entegrasyonları ve arayüz için 110 otomatik test
+- Streamlit arayüzü: sekiz sayfa, TR/EN dil seçimi ve demo modu
 
-Streamlit kullanıcı arayüzü henüz oluşturulmamıştır. Mevcut kodlar uygulamanın hesaplama ve veri katmanını oluşturmaktadır.
+Arayüz için [Streamlit arayüzü](#streamlit-arayüzü) bölümüne bakın.
 
 ---
 
@@ -146,7 +147,7 @@ flowchart TD
     T --> V
     U --> V
     R --> V
-    V --> W[Planlanan Streamlit arayüzü]
+    V --> W[Streamlit arayüzü]
 ```
 
 Excel kullanan kullanıcı ham işlemlerini workbook'a girer. Midas kullanan kullanıcı PDF'lerini `midas_ekstreleri/` klasörüne koyar ve doğrulanmış kurumsal işlem adaylarını onaylar. Her iki yol da aynı Excel şemasında birleşir; hesaplanan alanlar Python tarafından oluşturulur ve SQLite veritabanına kaydedilir.
@@ -187,11 +188,21 @@ Project Folder/
 │   ├── transaction_service.py     # Trade, nakit ve temettü CRUD işlemleri
 │   ├── dashboard_service.py       # Frontend'in kullanacağı hazır veri fonksiyonları
 │   └── portfolio_pipeline.py      # Excel/Midas seçimi ve sekiz aşamalı ortak giriş
+├── frontend/
+│   ├── app.py                     # Giriş dosyası ve sol menü
+│   ├── bootstrap.py               # Backend import yolu ve veritabanı durumu
+│   ├── demo.py                    # Uydurma demo portföyü
+│   ├── operations.py              # Güvenli yazma ve başarısız import'u geri alma
+│   ├── state.py, data.py, adapters.py, formatting.py, progress.py
+│   ├── components/                # Grafik, tablo, metrik, kontrol ve stil parçaları
+│   └── views/                     # Sayfa başına bir dosya
+├── .streamlit/config.toml         # Tema ayarları
 ├── tests/
 │   ├── conftest.py                # İzole test database'i ve ortak test araçları
 │   ├── test_transaction_service.py # İşlem servisi testleri
 │   ├── test_backend_integration.py # Backend entegrasyon testleri
 │   ├── test_excel_importer.py     # Excel import ve doğrulama testleri
+│   ├── test_frontend_smoke.py     # Arayüz testleri
 │   └── test_midas_*.py            # Midas parsing, güvenlik ve pipeline testleri
 ├── midas_ekstreleri/              # Yerel Midas PDF'leri; GitHub'a yüklenmez
 ├── pytest.ini                     # Pytest klasör ve Python path ayarları
@@ -232,9 +243,8 @@ Projenin mevcut geliştirme ortamı Python 3.14 kullanmaktadır. Farklı bir Pyt
 - `yfinance`: Yahoo Finance verileri
 - `scipy`: portföy optimizasyonu
 - `matplotlib`, `seaborn`, `plotly`: grafikler ve görselleştirme
-- `pytest`: otomatik backend testleri
-
-Streamlit arayüzü eklendiğinde `streamlit` de `requirements.txt` dosyasına eklenecektir.
+- `streamlit`: web arayüzü
+- `pytest`: otomatik testler
 
 ---
 
@@ -487,7 +497,7 @@ Temettü tutarı net tutar olmalı ve negatif olmamalıdır. Stopaj ayrı bir ne
 
 ### Sayısal hassasiyet
 
-Import sırasında sayılar yuvarlanmaz. Hesaplamalar ham sayılarla yapılır. Terminal veya ileride Streamlit ekranında gösterim amacıyla yuvarlama yapılabilir; ancak database'e kaydedilen ve hesaplamalarda kullanılan değerler mümkün olan tam hassasiyeti korur.
+Import sırasında sayılar yuvarlanmaz. Hesaplamalar ham sayılarla yapılır. Terminalde ve Streamlit ekranında yalnızca gösterim için yuvarlama yapılır; ancak database'e kaydedilen ve hesaplamalarda kullanılan değerler mümkün olan tam hassasiyeti korur.
 
 ---
 
@@ -706,7 +716,7 @@ Midas kullanan bir portföyde yeni aylık ekstreleri `midas_ekstreleri/` klasör
 
 Pipeline başarıyla tamamlandığında yeni `portfolio.db` güncel portföyü temsil eder.
 
-İleride Streamlit uygulamasında kullanıcı Excel'i yüklediğinde aynı pipeline arka planda çalışacak ve her aşama progress bar üzerinde gösterilecektir.
+Streamlit uygulamasında Excel yüklendiğinde de aynı pipeline çalışır ve her aşama ilerleme çubuğunda gösterilir.
 
 ---
 
@@ -938,7 +948,7 @@ Temel portföy hazırlığını tek noktadan yönetir.
 - `run_portfolio_pipeline()`: Sekiz temel aşamayı doğru sırada çalıştırır.
 - `run_selected_portfolio_source()`: Excel veya Midas kaynağını seçer; Midas seçildiyse workbook'u üretir ve her iki yolu ortak pipeline'da birleştirir.
 
-Aynı progress callback yapısı ileride Streamlit progress bar ile kullanılacaktır.
+Streamlit ilerleme çubuğu da aynı progress callback yapısını kullanır.
 
 ### Midas ekstre modülleri
 
@@ -1536,39 +1546,46 @@ Conflict oluşursa dosyalar tek tek incelenmeli ve iki tarafın değişiklikleri
 
 ---
 
-## Planlanan Streamlit arayüzü
+## Streamlit arayüzü
 
-Streamlit arayüzünde kullanıcı:
+Arayüz `frontend/` klasöründedir. Komutları proje kök klasöründe çalıştırın:
 
-- Veri kaynağı olarak Excel veya Midas PDF'lerini seçebilecek,
-- Bir Excel workbook yükleyebilecek veya birden fazla Midas ekstresini birlikte yükleyebilecek,
-- Midas kurumsal işlem adaylarını kanıtlarıyla inceleyip onaylayabilecek/reddedebilecek,
-- Pipeline ilerlemesini adım adım görebilecek,
-- Portföy özetini inceleyebilecek,
-- Holdings ve nakit durumunu görebilecek,
-- Performans ve risk grafiklerini açabilecek,
-- Analiz tarihlerini seçebilecek,
-- Optimize edilecek ticker'ları seçebilecek,
-- Minimum/maksimum ağırlıkları değiştirebilecek,
-- Efficient frontier üzerinde hedef seçebilecek,
-- Rebalancing önerisini görüntüleyebilecek.
-
-Midas yükleme sırasında dokuz aşamalı `MidasPipelineProgress`, ortak portföy hesaplamalarında ise sekiz aşamalı `PipelineProgress` callback yapısı kullanılacaktır. Kullanıcı PDF okuma, mutabakat, kurumsal işlem kontrolü, SEC kanıtı, onay, workbook oluşturma ve portföy hesaplamalarının hangi aşamada olduğunu görecektir.
-
-Ortak portföy pipeline'ında örneğin şu mesajlar gösterilecektir:
-
-```text
-1/8 Preparing database
-2/8 Importing portfolio transactions
-3/8 Loading asset information
-4/8 Downloading market prices
-5/8 Calculating current holdings
-6/8 Building daily portfolio history
-7/8 Building daily security history
-8/8 Validating portfolio results
+```bash
+python -m pip install -r requirements.txt
+streamlit run frontend/app.py
 ```
 
-Risk, optimizasyon ve rebalancing işlemleri Excel yükleme pipeline'ına zorunlu olarak eklenmemiştir. Bu hesaplamalar kullanıcı ilgili sayfayı açıp parametreleri seçtiğinde çalıştırılacaktır.
+Uygulama `http://localhost:8501` adresinde açılır. `portfolio.db` yoksa Excel yükleme ekranı gelir; varsa Overview açılır. Arayüz dili sol menünün altındaki `TR` / `EN` düğmesiyle değişir.
+
+### Demo modu
+
+```bash
+streamlit run frontend/app.py -- --demo
+```
+
+Demo modu internetsiz çalışır ve `portfolio.db` dosyasına dokunmaz; verisi `.demo/` klasöründedir. Hisseler (`ALFA.D`, `BETA.D` gibi), fiyatlar ve sonuçlar uydurmadır. **Demo rakamlarını rapora veya sunuma sonuç olarak koymayın.** Demo verisini sıfırlamak için `.demo/` klasörünü silin.
+
+### Sayfalar
+
+| Sayfa | İçerik | Backend fonksiyonları |
+|---|---|---|
+| Overview | Özet şeridi, performans, dağılım, pozisyonlar, son hareketler | `get_overview_dashboard_data`, `get_portfolio_history`, `get_holdings_table` |
+| Risk | Risk ölçüleri, zirveden düşüş, risk katkısı, korelasyon | `get_risk_dashboard_data` |
+| Optimization | Kısıtlar, strateji karşılaştırması, efficient frontier, hedef dağılım | `get_optimization_dashboard_data` |
+| Rebalancing | Strateji ve maliyet girişi, al/sat önerileri | `get_rebalancing_dashboard_data` |
+| Security | Fiyat, değer, TWR ve performans tablosu | `get_available_security_tickers`, `get_security_history`, `get_security_performance` |
+| Transactions | İşlem, nakit ve temettü ekleme, düzenleme, silme | `transaction_service` |
+| Import | Excel yükleme ve sekiz aşamalı ilerleme | `run_portfolio_pipeline` |
+| Health | 11 doğrulama kontrolü | `get_portfolio_health` |
+
+### Bilinmesi gerekenler
+
+- Risk, optimizasyon ve rebalancing yalnızca düğmeye basınca hesaplanır.
+- Risksiz oran varsayılan olarak Yahoo Finance'ten (`^TNX`) alınır. İnternet yoksa oranı sayfadan elle girin.
+- Excel yükleme başarısız olursa önceki portföy geri yüklenir.
+- Aynı hissenin Sharpe oranı Security ve Risk sayfalarında farklıdır. `performance_calculator` bileşik yıllık getiri, `risk_calculator` aritmetik ortalama × 252 kullanır. Raporda hangisinin kullanıldığını yazın.
+- Optimization sayfasındaki getiri ve risk yalnızca optimize edilen bölüme aittir; nakit dahil değildir.
+- Midas PDF yükleme arayüzde yoktur, terminalden çalışır. Bkz. [Midas PDF kaynağı](#midas-pdf-kaynağı).
 
 ---
 
