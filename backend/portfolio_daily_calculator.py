@@ -196,7 +196,7 @@ def load_market_prices() -> pd.DataFrame:
             date,
             close_usd
         FROM market_prices
-        WHERE ticker <> 'SPY'
+        WHERE ticker IN (SELECT ticker FROM trades)
         ORDER BY ticker, date
         """
     )
