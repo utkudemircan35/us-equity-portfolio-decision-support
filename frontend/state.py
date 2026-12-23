@@ -56,11 +56,13 @@ def load_result(name: str) -> dict[str, Any] | None:
     return result
 
 
-def flash(message: str) -> None:
-    st.session_state["flash"] = message
+def flash(message: str, warning: str = "") -> None:
+    st.session_state["flash"] = (message, warning)
 
 
 def show_flash() -> None:
-    message = st.session_state.pop("flash", None)
+    message, warning = st.session_state.pop("flash", ("", ""))
     if message:
         st.success(message, icon=":material/check:")
+    if warning:
+        st.warning(warning, icon=":material/warning:")

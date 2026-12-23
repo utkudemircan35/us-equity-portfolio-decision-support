@@ -6,27 +6,13 @@ share counts while every validation check still passes. These helpers use the st
 download and factor functions of transaction_service, so no formula is repeated here.
 """
 
-from io import BytesIO
-from zipfile import BadZipFile
-
 import pandas as pd
 
-import excel_importer
 import transaction_service
 
 
 class SplitMismatch(RuntimeError):
     """Stored split factors differ from the downloaded split history."""
-
-
-def workbook_tickers(content: bytes) -> list[str]:
-    """Return the tickers in the trades sheet; a malformed file is left to the importer."""
-
-    try:
-        trades = excel_importer.normalize_column_names(pd.read_excel(BytesIO(content), sheet_name="trades", engine="openpyxl"))
-        return sorted(trades["ticker"].dropna().astype(str).str.strip().str.upper().unique())
-    except (ValueError, KeyError, BadZipFile):
-        return []
 
 
 def download(tickers: list[str]) -> tuple[dict[str, list], dict[str, str]]:

@@ -262,11 +262,76 @@ def test_split_download_reports_failures_per_ticker(monkeypatch):
     assert splits.download(["BAD", "GOOD"]) == ({"GOOD": []}, {"BAD": "offline"})
 
 
-def test_workbook_tickers_leave_malformed_files_to_the_importer(tmp_path):
-    from frontend import splits
+def test_health_page_lists_prices_far_from_the_market(portfolio):
+    from frontend import price_check
 
-    assert "ALFA.D" in splits.workbook_tickers(workbook_bytes(tmp_path))
-    assert splits.workbook_tickers(b"not an excel file") == []
+    assert price_check.check_portfolio()[0].empty
+    trade = transaction_service.list_trades().query("ticker == 'BETA.D'").iloc[0]
+    transaction_service.edit_trade(
+        int(trade.trade_id), trade.date, "BETA.D", "Buy", trade.raw_shares, trade.raw_price_usd * 1.5,
+        trade.commission_usd, progress_callback=None)
+    found, total = price_check.check_portfolio()
+    assert found["trade_id"].tolist() == [trade.trade_id]
+    assert found["difference"].iloc[0] == pytest.approx(0.5)
+    app = run_page("system_health")
+    assert not app.exception and any("1" in w.value for w in app.warning)
+
+
+# Template and uploaded workbook
+
+
+def template_sheets():
+    from frontend import workbook
+
+    return workbook.read(workbook.TEMPLATE_PATH)
+
+
+def test_template_covers_every_scenario_and_passes_the_importer(monkeypatch):
+    import excel_importer
+    from frontend import workbook
+
+    monkeypatch.setattr(excel_importer, "download_split_history", lambda tickers: {
+        t: [(pd.Timestamp("2024-06-10"), 10.0)] if t == "NVDA" else [] for t in tickers})
+    trades, cash, dividends = excel_importer.read_portfolio_excel(workbook.TEMPLATE_PATH)
+    assert set(trades["side"]) == {"Buy", "Sell"} and trades["is_gift"].any()
+    assert set(trades["split_factor"]) == {1.0, 10.0}
+    assert set(cash["type"]) == {"DEPOSIT", "WITHDRAWAL", "INTEREST"}
+    for frame in (trades, cash, dividends):
+        assert frame["time"].isna().any() and frame["time"].notna().any()
+
+
+def test_guide_describes_every_template_column():
+    from frontend import workbook
+
+    for sheet, frame in template_sheets().items():
+        assert set(frame.columns) == {column for names, column, *_ in workbook.GUIDE if sheet in names}
+
+
+def test_leftover_example_rows_are_found(tmp_path):
+    from frontend import workbook
+
+    assert workbook.leftover_examples(demo.demo_workbook()) == []
+    mixed = demo.demo_workbook()
+    mixed["trades"] = pd.concat([template_sheets()["trades"].iloc[[0]], mixed["trades"]], ignore_index=True)
+    assert workbook.leftover_examples(mixed) == ["trades: 2"]
+    assert len(workbook.leftover_examples(template_sheets())) == 3
+
+
+def test_day_first_text_dates_are_refused():
+    from frontend import workbook
+
+    frame = pd.DataFrame({"date": ["2024-06-12", "12.06.2024", pd.Timestamp("2024-06-12")]})
+    assert workbook.unclear_dates({"trades": frame}) == ["trades 3: 12.06.2024"]
+    assert workbook.unclear_dates(template_sheets()) == []
+
+
+def test_malformed_files_are_left_to_the_importer(tmp_path):
+    from io import BytesIO
+    from frontend import workbook
+
+    assert "ALFA.D" in workbook.tickers(workbook_bytes(tmp_path))
+    assert workbook.tickers(b"not an excel file") == []
+    assert workbook.read(BytesIO(b"")) == {}
 
 
 def test_health_page_reports_a_wrong_split_factor(portfolio, monkeypatch):

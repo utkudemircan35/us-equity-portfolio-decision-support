@@ -7,8 +7,9 @@ import streamlit as st
 
 import dashboard_service as service
 import transaction_service
-from frontend import splits
+from frontend import price_check, splits
 from frontend.bootstrap import is_demo
+from frontend.components import tables
 from frontend.components.metrics import header, section, strip
 from frontend.state import t
 
@@ -51,6 +52,23 @@ def render() -> None:
         if not wrong and not failed:
             st.success(t("{} hissenin bölünme çarpanı doğru.", "Split factors are correct for {} securities.").format(
                 len(history)))
+    section(
+        t("İşlem fiyatları", "Trade prices"),
+        t("İşlem fiyatı o günün kapanışından %20'den fazla sapıyorsa fiyat, tarih veya hisse bölünmesi hatalı olabilir.",
+          "If a trade price is more than 20% away from that day's close, the price, date or a split may be wrong."),
+    )
+    suspicious, total = price_check.check_portfolio()
+    if suspicious.empty:
+        st.caption(t("{} işlemde sapma yok.", "No difference found in {} trades.").format(total))
+    else:
+        st.warning(t("{} işlemin {} tanesi kontrol edilmeli.", "{1} of {0} trades need checking.").format(
+            total, len(suspicious)))
+        tables.show(suspicious, [
+            ("trade_id", "ID", "int"), ("date", t("Tarih", "Date"), "date"), ("ticker", t("Hisse", "Ticker"), "text"),
+            ("side", t("Yön", "Side"), "text"), ("price_usd", t("İşlem fiyatı", "Trade price"), "price"),
+            ("close_usd", t("Kapanış", "Close"), "price"), ("difference", t("Fark", "Difference"), "pct_signed"),
+        ])
+        st.caption(t("Fiyatlar hisse bölünmesine göre düzeltilmiştir.", "Prices are adjusted for splits."))
     section(t("Çalıştırma", "Running the project"))
     st.code(
         "python -m pip install -r requirements.txt\npython -m pytest -v\n"
