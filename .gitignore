@@ -37,6 +37,7 @@ portfolio.db-wal
 portfolio.xlsx
 *.xlsx
 !portfolio_template.xlsx
+!examples/sample_portfolio.xlsx
 
 # Brokerage statements and private exports
 midas_ekstreleri/

@@ -1297,6 +1297,7 @@ venv/
 portfolio.xlsx
 *.xlsx
 !portfolio_template.xlsx
+!examples/sample_portfolio.xlsx
 portfolio.db
 *.db-wal
 *.db-shm
@@ -1314,6 +1315,8 @@ midas_ekstreleri/
 ```
 
 Repodaki `portfolio_template.xlsx` her senaryo için uydurma örnek satırlar ve `guide` sekmesinde sütun açıklamaları içerir. Import sayfasından da indirilebilir. Kendi verinizi girmeden önce örnek satırları silin.
+
+`examples/sample_portfolio.xlsx` raporda ve sunumda kullanılan örnek portföydür: 14 ABD hissesi ve ETF, 2 Ocak 2024 – 14 Aralık 2026 arasında 49 işlem, 42 nakit hareketi ve 118 temettü. İşlem geçmişi proje için hazırlanmıştır; fiyatlar ve temettüler Yahoo Finance'ten alınan gerçek verilerdir. Aynı sonuçları görmek için Import sayfasından bu dosyayı yükleyin.
 
 ### İlk kez Git repository oluşturma
 
